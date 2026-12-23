@@ -1,0 +1,27 @@
+{
+  "name": "手機迷你版無損快剪｜影片修頭尾・抽音檔 PWA",
+  "short_name": "手機無損快剪",
+  "description": "免費在手機本機無損修剪影片頭尾、合併多段精華與抽取 MP3/WAV 純音檔，檔案不上傳伺服器。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f121a",
+  "theme_color": "#0f121a",
+  "lang": "zh-Hant",
+  "categories": ["utilities", "photo", "music"],
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

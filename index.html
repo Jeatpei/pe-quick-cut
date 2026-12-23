@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f121a">
+  <meta name="description" content="免費手機迷你版無損快剪 PWA：在手機本機快速無損修剪影片頭尾、合併多段比賽精華、一鍵抽出 MP3/M4A/WAV 純音檔，檔案完全不上傳伺服器。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="手機無損快剪">
+  <title>手機迷你版無損快剪｜影片修頭尾・多段合併・抽音檔 PWA</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./assets/favicon.png">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/cut.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="./assets/icon-192.png" alt="手機無損快剪圖示">
+      <h1>手機無損快剪</h1>
+    </div>
+    <div class="top-actions">
+      <button class="btn pill" id="preloadFfmpegBtn" type="button" title="預先下載並快取 FFmpeg 影片引擎">⚙️ FFmpeg 待命</button>
+      <button class="btn" id="changeFileBtn" type="button" style="display:none;">📁 換檔案</button>
+      <button class="btn primary" id="pwaInstallBtn" type="button" style="display:none;">📱 安裝</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <input id="mediaFileInput" type="file" accept="video/*,audio/*,.mp4,.mov,.webm,.mkv,.mp3,.m4a,.wav,.aac,.ogg" hidden>
+
+    <!-- ================= LANDING FILE PICKER ================= -->
+    <section id="landingSection">
+      <div class="dropzone" id="dropzone">
+        <span class="drop-icon">✂️</span>
+        <h2 class="drop-title">點選或拖曳影片／音檔進來剪輯</h2>
+        <p class="drop-sub">支援 MP4、MOV、WebM、MP3、M4A、WAV · 全部在手機本機處理，檔案不離開你的裝置</p>
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+          <button class="btn primary" id="pickFileBtn" type="button" style="padding:11px 22px;font-size:15px;">📂 選擇影片或音檔</button>
+          <button class="btn" id="loadDemoBtn" type="button" style="padding:11px 16px;">🎵 載入 8 秒示範音檔試剪</button>
+        </div>
+        <div class="feature-pills">
+          <span class="f-pill">⚡ 無損秒剪頭尾不掉畫質</span>
+          <span class="f-pill">🧩 多段比賽精華無損合併</span>
+          <span class="f-pill">🎵 影片一鍵抽 MP3 / WAV</span>
+          <span class="f-pill">🔒 100% 隱私不上傳</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h2>💡 手機版使用小提醒</h2>
+        <div style="font-size:13px;color:var(--ink-soft);line-height:1.75;">
+          <div>1. <strong>純音檔裁切／影片抽 WAV</strong>：選用「⚡ 純離線極速裁音 (WAV)」可免下載引擎、<strong>0.3 秒立刻完成</strong>。</div>
+          <div>2. <strong>影片無損剪頭尾／多段合併／轉 MP3</strong>：首次執行會自動下載約 31 MB 的單執行緒 FFmpeg 核心並存入瀏覽器快取，之後開啟就能秒用！</div>
+          <div>3. <strong>檔案大小建議</strong>：手機瀏覽器記憶體有限，建議處理 <strong>300 MB 以內（約 1～10 分鐘短片）</strong>最流暢；數 GB 超長比賽影片建議在電腦用 LosslessCut。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= EDITOR STUDIO ================= -->
+    <section class="editor-wrap" id="editorSection" aria-label="剪輯工作台">
+      <div class="card">
+        <div class="file-header">
+          <div>
+            <div class="file-name" id="fileNameLabel">未選擇檔案</div>
+            <div class="file-meta" id="fileMetaLabel"></div>
+          </div>
+          <span class="f-pill" id="fileTypeBadge">檔案</span>
+        </div>
+
+        <!-- Media Stage -->
+        <div class="media-stage">
+          <video id="previewVideo" playsinline preload="metadata"></video>
+          <div class="audio-visual-box" id="audioVisualBox">
+            <div class="wave-bars" id="waveBars">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div style="font-size:13px;color:var(--ink-soft);">🎵 音檔波形預覽模式</div>
+          </div>
+          <audio id="previewAudio" preload="metadata"></audio>
+          <div class="time-hud">
+            <span>目前：<strong id="curTimeLabel">00:00.00</strong> / <span id="durTimeLabel">00:00.00</span></span>
+            <span class="keep-badge" id="keepLenLabel">選取長度：00:00.00</span>
+          </div>
+        </div>
+
+        <!-- Dual-Handle Trim Timeline -->
+        <div class="timeline-box">
+          <div class="timeline-track-wrap">
+            <div class="timeline-rail" id="timelineRail">
+              <div id="savedSegmentsTrack"></div>
+              <div class="timeline-keep-range" id="keepRangeBar"></div>
+            </div>
+            <div class="timeline-playhead" id="playheadNeedle" style="left:0%;"></div>
+            <input class="dual-range" id="inSlider" type="range" min="0" max="1000" value="0" aria-label="裁切起點">
+            <input class="dual-range" id="outSlider" type="range" min="0" max="1000" value="1000" aria-label="裁切終點">
+          </div>
+        </div>
+
+        <!-- Playback & In/Out Controls -->
+        <div class="transport-bar">
+          <button class="btn primary" id="playPauseBtn" type="button">▶ 播放</button>
+          <button class="btn" id="previewRangeBtn" type="button">🔁 試播保留區</button>
+          <button class="btn" id="setInBtn" type="button" title="快捷鍵 I">📍 設為起點 (I)</button>
+          <button class="btn" id="setOutBtn" type="button" title="快捷鍵 O">📍 設為終點 (O)</button>
+          <button class="btn" id="addSegmentBtn" type="button">＋ 加入精華片段</button>
+        </div>
+
+        <!-- Fine-tune Nudgers -->
+        <div class="nudge-grid">
+          <div class="nudge-box">
+            <span>起點 IN：<strong class="nudge-time" id="inTimeText" style="color:var(--accent);">00:00.00</strong></span>
+            <div class="nudge-btns">
+              <button class="btn" data-nudge="in" data-delta="-0.5" type="button">-0.5s</button>
+              <button class="btn" data-nudge="in" data-delta="-0.1" type="button">-0.1s</button>
+              <button class="btn" data-nudge="in" data-delta="0.1" type="button">+0.1s</button>
+              <button class="btn" data-nudge="in" data-delta="0.5" type="button">+0.5s</button>
+            </div>
+          </div>
+
+          <div class="nudge-box">
+            <span>終點 OUT：<strong class="nudge-time" id="outTimeText" style="color:var(--amber);">00:00.00</strong></span>
+            <div class="nudge-btns">
+              <button class="btn" data-nudge="out" data-delta="-0.5" type="button">-0.5s</button>
+              <button class="btn" data-nudge="out" data-delta="-0.1" type="button">-0.1s</button>
+              <button class="btn" data-nudge="out" data-delta="0.1" type="button">+0.1s</button>
+              <button class="btn" data-nudge="out" data-delta="0.5" type="button">+0.5s</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multi-Segment Highlights Card -->
+      <div class="card">
+        <h2>
+          <span>🧩 多段精華合併清單（<span id="segCountLabel">0</span> 段）</span>
+          <button class="btn danger" id="clearSegmentsBtn" type="button" style="padding:4px 9px;font-size:12px;display:none;">清空清單</button>
+        </h2>
+        <div style="font-size:12.5px;color:var(--muted);" id="segHintText">
+          只剪一次頭尾可以直接按下方匯出；若想從長影片挑出多個精彩片段合體，請點上方「＋ 加入精華片段」。
+        </div>
+        <div class="seg-list" id="segmentsList"></div>
+      </div>
+
+      <!-- Export Studio Card -->
+      <div class="card">
+        <h2>🚀 選擇匯出方式</h2>
+        <div class="export-modes" id="exportModes">
+          <button class="mode-card active" data-mode="trim" type="button">
+            <span class="mode-title">⚡ 無損快剪（原格式）</span>
+            <span class="mode-desc">FFmpeg -c copy，原畫質秒剪（支援影片＆多段合併）</span>
+          </button>
+          <button class="mode-card" data-mode="audio-wav-instant" type="button">
+            <span class="mode-title">⚡ 純離線極速裁音 (WAV)</span>
+            <span class="mode-desc">免下載引擎、0.3 秒完成，支援單段與多段合併</span>
+          </button>
+          <button class="mode-card" data-mode="audio-mp3" type="button">
+            <span class="mode-title">🎵 抽出／轉成 MP3 (192k)</span>
+            <span class="mode-desc">影片抽純音檔或剪歌頭尾，直接上傳《旅人停泊的歌》</span>
+          </button>
+          <button class="mode-card" data-mode="audio-copy" type="button">
+            <span class="mode-title">🎧 無損抽原音軌 (M4A)</span>
+            <span class="mode-desc">不重壓直接抽出影片內原始音軌</span>
+          </button>
+        </div>
+
+        <div id="accurateWrap" style="margin-bottom:12px;font-size:13px;color:var(--ink-soft);">
+          <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;">
+            <input id="accurateCheck" type="checkbox">
+            🎯 精準影格重編碼（若無損剪在極少數影片開頭偏移半秒時可勾選）
+          </label>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+          <button class="btn primary" id="exportRunBtn" type="button" style="padding:12px 22px;font-size:15px;">✂️ 開始匯出目前選取區</button>
+          <span id="exportTargetHint" style="font-size:12.5px;color:var(--muted);"></span>
+        </div>
+
+        <div class="progress-box" id="progressBox">
+          <div style="display:flex;justify-content:space-between;font-size:13px;">
+            <span id="progressText">準備處理…</span>
+            <strong id="progressPct" style="color:var(--amber);">0%</strong>
+          </div>
+          <div class="meter"><div class="meter-fill" id="progressBar"></div></div>
+        </div>
+      </div>
+
+      <!-- Exported Result Card -->
+      <div class="card result-card" id="resultCard">
+        <h2>
+          <span>✅ 剪輯完成！</span>
+          <span id="resultStats" style="font-size:12.5px;color:#86efac;font-weight:600;"></span>
+        </h2>
+        <video class="result-media" id="resultVideo" controls playsinline style="display:none;"></video>
+        <audio id="resultAudio" controls style="width:100%;margin:10px 0;display:none;"></audio>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a class="btn success" id="resultDownloadLink" download style="text-decoration:none;padding:10px 18px;">⬇️ 下載儲存檔案</a>
+          <button class="btn" id="resultShareBtn" type="button">↗ 分享檔案</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
